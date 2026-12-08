@@ -145,7 +145,7 @@ pca_axes_summary_wild = bind_rows(
 ) %>%
   left_join(pop_info, by = "Lake_morph")
 
-pca_axes_summary
+pca_axes_summary_wild
 
 write_csv(pca_axes_summary_wild, 
           'Wild_PCA_Axes_Summary.csv')
@@ -408,7 +408,7 @@ div_summary_wild
 
 # Permutation of covariance differences ------------------------------------
 
-set.seed(42)
+set.seed(1738)
 
 n_perm = 10000
 
@@ -436,11 +436,12 @@ div_pvals_wild = div_null_wild %>%
   ) %>%
   group_by(TraitPair) %>%
   dplyr::summarise(
-    Null_Mean = mean(Null_Mean),
-    Null_SD = sd(Null_Mean),
+    Perm_Mean = mean(Null_Mean),
+    Perm_SD = sd(Null_Mean),
     P_raw = (sum(abs(Null_Mean) >= abs(Mean_Div)) + 1) /
       (n() + 1),
-    .groups = "drop")
+    .groups = "drop"
+  )
 
 
 
@@ -449,28 +450,28 @@ div_pvals_wild = div_null_wild %>%
 results_table_wild = div_summary_wild %>%
   left_join(div_pvals_wild, by = "TraitPair") %>%
   dplyr::mutate(
-    Z_score = (Mean_Div.x - Perm_Mean) / Perm_SD,
+    Z_score = (Mean_Div - Perm_Mean) / Perm_SD,
     P_FDR = p.adjust(P_raw, method = "BH")
   ) %>%
   arrange(desc(Same_Sign), desc(abs(Consistency_t)))
 
-parallel_only = results_table %>%
+parallel_only_wild = results_table_wild %>%
   filter(Same_Sign == T)
 
-parallel_sig = results_table %>%
+parallel_sig_wild = results_table_wild %>%
   filter(Same_Sign == T,
          P_raw < 0.05)
 
-write_csv(results_table,
+write_csv(results_table_wild,
           "Wild_All_TraitPairs.csv")
 
-write_csv(parallel_only,
+write_csv(parallel_only_wild,
           "Wild_Strictly_Parallel_TraitPairs.csv")
 
-write_csv(parallel_sig,
+write_csv(parallel_sig_wild,
           "Wild_Significant_Parallel_TraitPairs.csv")
 
-
+##
 # Remove ASHN -------------------------------------------------------------
 
 div_no_ashn = div_df %>%
@@ -489,7 +490,7 @@ kendall_no_ashn_magnitude = kendall.global(abs(k_mat_no_ashn),
 
 # Trait enrichment --------------------------------------------------------
 
-trait_hub_counts = results_table %>%
+trait_hub_counts_wild = results_table_wild %>%
   filter(Same_Sign == T,
          P_raw < 0.05) %>%
   dplyr::select(TraitPair) %>%
@@ -500,7 +501,7 @@ trait_hub_counts = results_table %>%
 trait_hub_counts
 
 
-ggplot(trait_hub_counts,
+ggplot(trait_hub_counts_wild,
        aes(x = reorder(Trait, n), y = n)) +
   geom_col() +
   coord_flip() +
@@ -510,73 +511,73 @@ ggplot(trait_hub_counts,
 
 # Significant directionally consistent trait pairs -------------------------
 
-hits = results_table %>%
+hits_wild = results_table_wild %>%
   filter(Same_Sign == T,
          P_raw < 0.05)
 
-total_hits = nrow(hits)
+total_hits_wild = nrow(hits_wild)
 
-trait_cols = Wild_df %>%
-  dplyr::select(jaw_length:caudal2_15_17)
+trait_cols_wild = Wild_df %>%
+  dplyr::select(jaw_length:Opercular_Rotation)
 
-n_traits = length(trait_cols)
-trait_names = colnames(trait_cols)
+n_traits_wild = length(trait_cols_wild)
+trait_names_wild = colnames(trait_cols_wild)
 
-n_possible_pairs = choose(n_traits, 2)
+n_possible_pairs_wild = choose(n_traits_wild, 2)
 
-n_pairs_per_trait = n_traits - 1
+n_pairs_per_trait_wild = n_traits_wild - 1
 
 # Hypergeometric enrichment of top trait -----------------------------------
 
-top_hub = trait_hub_counts %>%
+top_hub_wild = trait_hub_counts_wild %>%
   slice_max(n, n = 1, with_ties = F)
 
-top_hub_enrichment = top_hub %>%
+top_hub_enrichment_wild = top_hub_wild %>%
   dplyr::mutate(
-    Expected = total_hits * (n_pairs_per_trait / n_possible_pairs),
+    Expected = total_hits_wild * (n_pairs_per_trait_wild / n_possible_pairs_wild),
     Fold_Enrichment = n / Expected,
     P_raw = phyper(n - 1,
-                   m = n_pairs_per_trait,
-                   n = n_possible_pairs - n_pairs_per_trait,
-                   k = total_hits,
+                   m = n_pairs_per_trait_wild,
+                   n = n_possible_pairs_wild - n_pairs_per_trait_wild,
+                   k = total_hits_wild,
                    lower.tail = F))
 
-top_hub_enrichment
+top_hub_enrichment_wild
 
 # Hypergeometric enrichment across all traits ------------------------------
 
-n_traits = length(trait_names)
+n_trait_wilds = length(trait_names_wild)
 
-n_possible_pairs = choose(n_traits, 2)
+n_possible_pairs_wild = choose(n_traits_wild, 2)
 
-n_pairs_per_trait = n_traits - 1
+n_pairs_per_trait_wild = n_traits_wild - 1
 
-trait_enrichment = trait_hub_counts %>%
-  tidyr::complete(Trait = trait_names,
+trait_enrichment_wild = trait_hub_counts_wild %>%
+  tidyr::complete(Trait = trait_names_wild,
                   fill = list(n = 0)) %>%
   dplyr::mutate(
-    Expected = total_hits * (n_pairs_per_trait / n_possible_pairs),
+    Expected = total_hits_wild * (n_pairs_per_trait_wild / n_possible_pairs_wild),
     Fold_Enrichment = n / Expected,
     P_raw = phyper(n - 1,
-                   m = n_pairs_per_trait,
-                   n = n_possible_pairs - n_pairs_per_trait,
-                   k = total_hits,
+                   m = n_pairs_per_trait_wild,
+                   n = n_possible_pairs_wild - n_pairs_per_trait_wild,
+                   k = total_hits_wild,
                    lower.tail = F),
     P_FDR = p.adjust(P_raw, method = "BH")
   ) %>%
   arrange(desc(n))
 
-trait_enrichment
+trait_enrichment_wild
 
-write_csv(trait_enrichment,
+write_csv(trait_enrichment_wild,
           "Wild_Trait_Enrichment.csv")
 
-ggplot(trait_enrichment,
+ggplot(trait_enrichment_wild,
        aes(x = reorder(Trait, n),
            y = n,
-           fill = P_FDR < 0.05)) +
+           fill = P_raw < 0.05)) +
   geom_col() +
-  geom_hline(yintercept = unique(trait_enrichment$Expected),
+  geom_hline(yintercept = unique(trait_enrichment_wild$Expected),
              linetype = "dashed",
              colour = "red") +
   coord_flip() +
@@ -586,30 +587,30 @@ ggplot(trait_enrichment,
 
 # Binomial test of directional parallelism ---------------------------------
 
-n_pairs = nrow(results_table)
+n_pairs_wild = nrow(results_table_wild)
 
-n_parallel = results_table %>%
+n_parallel_wild = results_table_wild %>%
   filter(Same_Sign == T) %>%
   nrow()
 
 # Expected probability of directional parallelism
-p_expected = 2 * (0.5^4)
+p_expected_wild = 2 * (0.5^4)
 
-binom_parallel = binom.test(n_parallel,
-                            n_pairs,
-                            p = p_expected,
+binom_parallel_wild = binom.test(n_parallel_wild,
+                            n_pairs_wild,
+                            p = p_expected_wild,
                             alternative = "greater")
 
-binom_parallel
+binom_parallel_wild
 
 
-parallel_summary = tibble(
-  Total_Pairs = n_pairs,
-  Observed_Parallel = n_parallel,
-  Expected_Parallel = n_pairs * p_expected,
-  Observed_Proportion = n_parallel / n_pairs,
-  Expected_Proportion = p_expected,
-  P_value = binom_parallel$p.value)
+parallel_summary_wild = tibble(
+  Total_Pairs = n_pairs_wild,
+  Observed_Parallel = n_parallel_wild,
+  Expected_Parallel = n_pairs_wild * p_expected_wild,
+  Observed_Proportion = n_parallel_wild / n_pairs_wild,
+  Expected_Proportion = p_expected_wild,
+  P_value = binom_parallel_wild$p.value)
 
 parallel_summary
 

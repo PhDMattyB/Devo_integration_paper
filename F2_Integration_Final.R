@@ -436,26 +436,15 @@ div_pvals = div_null %>%
   ) %>%
   group_by(TraitPair) %>%
   dplyr::summarise(
-    Null_Mean = mean(Null_Mean),
-    Null_SD = sd(Null_Mean),
+    Perm_Mean = mean(Null_Mean),
+    Perm_SD = sd(Null_Mean),
+    # Null_Mean = mean(Null_Mean),
+    # Null_SD = sd(Null_Mean),
     P_raw = (sum(abs(Null_Mean) >= abs(Mean_Div)) + 1) /
       (n() + 1),
     .groups = "drop"
   )
 
-div_pvals = div_null %>%
-  left_join(
-    div_summary %>%
-      dplyr::select(TraitPair, Mean_Div),
-    by = "TraitPair"
-  ) %>%
-  group_by(TraitPair) %>%
-  dplyr::summarise(
-    Perm_Mean = mean(Null_Mean),
-    Perm_SD = sd(Null_Mean),
-    P_raw = (sum(abs(Null_Mean) >= abs(Mean_Div)) + 1) /
-      (n() + 1),
-    .groups = "drop")
 
 # Compile results ---------------------------------------------------------
 
@@ -463,8 +452,7 @@ results_table = div_summary %>%
   left_join(div_pvals, by = "TraitPair") %>%
   dplyr::mutate(
     Z_score = (Mean_Div - Perm_Mean) / Perm_SD,
-    P_FDR = p.adjust(P_raw, method = "BH")
-  ) %>%
+    P_FDR = p.adjust(P_raw, method = "BH")) %>%
   arrange(desc(Same_Sign), desc(abs(Consistency_t)))
 
 parallel_only = results_table %>%
