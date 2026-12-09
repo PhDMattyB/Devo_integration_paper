@@ -216,14 +216,19 @@ krz_obs = bind_rows(
 
 krz_obs
 
+krz_col_pal = c('#25a18e', 
+                '#09bc8a', 
+                '#00a5cf', 
+                '#004e64')
 
-ggplot(krz_obs, 
+F2_krz_eigen_plot = ggplot(krz_obs, 
        aes(x = Axes_k,
                     y = Observed_Krz,
                     colour = Population)) +
   geom_point(size = 3) +
   geom_line() +
   scale_x_continuous(breaks = 1:max_axes) +
+  scale_color_manual(values = krz_col_pal)+
   labs(x = "Number of eigenvectors",
        y = "Krzanowski correlation") 
 
