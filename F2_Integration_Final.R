@@ -477,29 +477,15 @@ write_csv(parallel_sig,
           "F2_Significant_Parallel_TraitPairs.csv")
 
 
-# Remove ASHN -------------------------------------------------------------
-
-div_no_ashn = div_df %>%
-  dplyr::select(-ASHN)
-
-k_mat_no_ashn = div_no_ashn %>%
-  column_to_rownames("TraitPair") %>%
-  as.matrix()
-
-kendall_no_ashn_signed = kendall.global(k_mat_no_ashn,
-                                        nperm = 999)
-
-kendall_no_ashn_magnitude = kendall.global(abs(k_mat_no_ashn),
-                                           nperm = 999)
 
 
 # Trait enrichment --------------------------------------------------------
 
 trait_hub_counts = results_table %>%
   filter(Same_Sign == T,
-         P_raw < 0.05) %>%
-  dplyr::select(TraitPair) %>%
-  separate_longer_delim(TraitPair, delim = "__") %>%
+         P_raw < 0.05) %>% 
+  # dplyr::select(TraitPair) %>%
+  separate_longer_delim(TraitPair, delim = "__") %>% View()
   dplyr::rename(Trait = TraitPair) %>%
   dplyr::count(Trait, sort = T)
 
@@ -619,3 +605,87 @@ parallel_summary = tibble(
 
 parallel_summary
 
+
+
+# Integration network -----------------------------------------------------
+
+f2_network_df = results_table %>%
+  filter(Same_Sign == T,
+         P_raw < 0.05) %>% 
+  separate(TraitPair,
+           into = c("Trait1", "Trait2"),
+           sep = "__") %>%
+  dplyr::mutate(Magnitude = abs(Mean_Div)) %>% 
+  separate(col = Trait1, 
+           into = c('lm', 
+                    't1', 
+                    't2'), 
+           sep = '_') %>% 
+  unite(col = Trait1, 
+        c('lm', 
+          't1', 
+          't2'), 
+        sep = ' ') %>% 
+  separate(col = Trait2, 
+           into = c('lm', 
+                    't1', 
+                    't2'), 
+           sep = '_') %>% 
+  unite(col = Trait2, 
+        c('lm', 
+          't1', 
+          't2'), 
+        sep = ' ')
+
+
+
+f2_trait_network = graph_from_data_frame(d = f2_network_df,
+  directed = FALSE)
+
+V(f2_trait_network)$Degree = degree(f2_trait_network)
+
+set.seed(42)
+#8896ab
+# ggraph(f2_trait_network, layout = "fr") +
+p = ggraph(f2_trait_network, layout = "fr")+
+  geom_edge_link(aes(colour = Direction,
+                     width = Magnitude),
+                 alpha = 0.7) +
+  geom_node_point(aes(size = Degree),
+                  colour = "#8896ab") +
+  # geom_node_text(aes(label = name),
+  #                repel = TRUE,
+  #                size = 3.5, 
+  #                nudge_x = p$data$x * .1, 
+  #                nudge_y = p$data$y * .1) +
+  scale_edge_colour_manual(
+    values = c("Increase" = "#d81159",
+               "Decrease" = "#218380")) +
+  scale_edge_width(range = c(0.5, 3)) +
+  scale_size_continuous(range = c(3, 12)) +
+  labs(edge_colour = "Covariance divergence",
+       edge_width = "Magnitude",
+       size = "Trait connectivity") +
+  theme_void()
+
+F2_trait_network = p+ geom_node_text(aes(label = name),
+               repel = TRUE,
+               size = 3.5, 
+               nudge_x = p$data$x * .1, 
+               nudge_y = p$data$y * .09)+
+  theme(legend.position = 'none')
+
+ggsave('F2_trait_integration_network.svg', 
+       plot = F2_trait_network, 
+       dpi = 'retina', 
+       units = 'cm')
+
+
+sf2_network_stats = tibble(
+  Trait = V(f2_trait_network)$name,
+  Degree = degree(f2_trait_network),
+  Betweenness = betweenness(f2_trait_network,
+                            directed = FALSE),
+  Strength = strength(f2_trait_network,
+                      weights = abs(E(f2_trait_network)$Mean_Div))) %>%
+  arrange(desc(Degree))

@@ -614,3 +614,91 @@ parallel_summary_wild = tibble(
 
 parallel_summary
 
+
+
+# Wild integration network ------------------------------------------------
+
+
+
+wild_network_df = results_table_wild %>%
+  filter(Same_Sign == T,
+         P_raw < 0.05) %>% 
+  separate(TraitPair,
+           into = c("Trait1", "Trait2"),
+           sep = "__") %>%
+  dplyr::mutate(Magnitude = abs(Mean_Div)) %>% 
+  separate(col = Trait1, 
+           into = c('lm', 
+                    't1', 
+                    't2'), 
+           sep = '_') %>% 
+  unite(col = Trait1, 
+        c('lm', 
+          't1', 
+          't2'), 
+        sep = ' ', 
+        na.rm = TRUE) %>% 
+  separate(col = Trait2, 
+           into = c('lm', 
+                    't1', 
+                    't2'), 
+           sep = '_') %>% 
+  unite(col = Trait2, 
+        c('lm', 
+          't1', 
+          't2'), 
+        sep = ' ', 
+        na.rm = TRUE)
+
+
+
+wild_trait_network = graph_from_data_frame(d = wild_network_df,
+                                         directed = FALSE)
+
+V(wild_trait_network)$Degree = degree(wild_trait_network)
+
+set.seed(42)
+#8896ab
+# ggraph(wild_trait_network, layout = "fr") +
+p = ggraph(wild_trait_network, layout = "fr")+
+  geom_edge_link(aes(colour = Direction,
+                     width = Magnitude),
+                 alpha = 0.7) +
+  geom_node_point(aes(size = Degree),
+                  colour = "#8896ab") +
+  # geom_node_text(aes(label = name),
+  #                repel = TRUE,
+  #                size = 3.5, 
+  #                nudge_x = p$data$x * .1, 
+  #                nudge_y = p$data$y * .1) +
+  scale_edge_colour_manual(
+    values = c("Increase" = "#d81159",
+               "Decrease" = "#218380")) +
+  scale_edge_width(range = c(0.5, 3)) +
+  scale_size_continuous(range = c(3, 12)) +
+  labs(edge_colour = "Covariance divergence",
+       edge_width = "Magnitude",
+       size = "Trait connectivity") +
+  theme_void()
+
+wild_trait_network = p+ geom_node_text(aes(label = name),
+                                     repel = TRUE,
+                                     size = 3.5, 
+                                     nudge_x = p$data$x * .1, 
+                                     nudge_y = p$data$y * .09)+
+  theme(legend.position = 'none')
+
+ggsave('wild_trait_integration_network.svg', 
+       plot = wild_trait_network, 
+       dpi = 'retina', 
+       units = 'cm')
+
+
+swild_network_stats = tibble(
+  Trait = V(wild_trait_network)$name,
+  Degree = degree(wild_trait_network),
+  Betweenness = betweenness(wild_trait_network,
+                            directed = FALSE),
+  Strength = strength(wild_trait_network,
+                      weights = abs(E(wild_trait_network)$Mean_Div))) %>%
+  arrange(desc(Degree))
