@@ -295,11 +295,12 @@ krz_null_wild
 # Krzanowski permutation test ---------------------------------------------
 
 krz_seq_results_wild = krz_null_wild %>%
-  left_join(krz_obs, by = c("Population", "Axes_k")) %>%
+  left_join(krz_obs_wild, by = c("Population", "Axes_k")) %>%
   group_by(Population, Axes_k) %>%
   dplyr::summarise(Observed_Krz = first(Observed_Krz),
                    Null_Mean_Krz = mean(Null_Krz),
                    P_Divergence = (sum(Null_Krz <= Observed_Krz) + 1) /(n() + 1),
+                   P_Divergence_up = (sum(Null_Krz >= Observed_Krz) + 1) /(n() + 1),
                    .groups = "drop") %>%
   mutate(PC1_Angle_Deg = if_else(
     Axes_k == 1,

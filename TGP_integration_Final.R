@@ -295,7 +295,7 @@ krz_null_TGP
 # Krzanowski permutation test ---------------------------------------------
 
 krz_seq_results_TGP = krz_null_TGP %>%
-  left_join(krz_obs, by = c("Population", "Axes_k")) %>%
+  left_join(krz_obs_TGP, by = c("Population", "Axes_k")) %>%
   group_by(Population, Axes_k) %>%
   dplyr::summarise(Observed_Krz = first(Observed_Krz),
                    Null_Mean_Krz = mean(Null_Krz),
@@ -308,6 +308,7 @@ krz_seq_results_TGP = krz_null_TGP %>%
 
 krz_seq_results_TGP
 
+krz_seq_results_TGP %>% filter(P_Divergence <= 0.05)
 write_csv(krz_seq_results_TGP,
           "TGP_Sequential_KrzCor_1to6.csv")
 

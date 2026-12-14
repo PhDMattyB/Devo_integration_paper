@@ -2,6 +2,8 @@ library(tidyverse)
 library(paran)
 library(vegan)
 library(evolqg)
+library(ggraph)
+library(igraph)
 
 setwd("~/Parsons_Postdoc/Stickleback_Morphometric_data/Updated Landmarks/")
 # Load data ---------------------------------------------------------------
@@ -313,6 +315,8 @@ krz_seq_results = krz_null %>%
 
 krz_seq_results
 
+krz_seq_results %>% filter(P_Divergence <= 0.05)
+
 write_csv(krz_seq_results,
           "F2_Sequential_KrzCor_1to6.csv")
 
@@ -485,7 +489,7 @@ trait_hub_counts = results_table %>%
   filter(Same_Sign == T,
          P_raw < 0.05) %>% 
   # dplyr::select(TraitPair) %>%
-  separate_longer_delim(TraitPair, delim = "__") %>% View()
+  separate_longer_delim(TraitPair, delim = "__") %>% 
   dplyr::rename(Trait = TraitPair) %>%
   dplyr::count(Trait, sort = T)
 
