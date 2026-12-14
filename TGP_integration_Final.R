@@ -463,6 +463,10 @@ parallel_sig_TGP = results_table_TGP %>%
   filter(Same_Sign == T,
          P_raw < 0.05)
 
+results_table_TGP %>%
+  filter(Same_Sign == T,
+         P_FDR < 0.05)
+
 write_csv(results_table_TGP,
           "TGP_All_TraitPairs.csv")
 

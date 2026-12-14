@@ -463,6 +463,10 @@ parallel_sig_wild = results_table_wild %>%
   filter(Same_Sign == T,
          P_raw < 0.05)
 
+results_table_wild %>%
+  filter(Same_Sign == T,
+         P_FDR < 0.05)
+
 write_csv(results_table_wild,
           "Wild_All_TraitPairs.csv")
 

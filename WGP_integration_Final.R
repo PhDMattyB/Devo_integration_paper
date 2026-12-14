@@ -464,6 +464,10 @@ parallel_sig_WGP = results_table_WGP %>%
   filter(Same_Sign == T,
          P_raw < 0.05)
 
+results_table_WGP %>%
+  filter(Same_Sign == T,
+         P_FDR < 0.05)
+
 write_csv(results_table_WGP,
           "WGP_All_TraitPairs.csv")
 
@@ -680,7 +684,7 @@ ggsave('WGP_trait_integration_network.svg',
        units = 'cm')
 
 
-sWGP_network_stats = tibble(
+WGP_network_stats = tibble(
   Trait = V(WGP_trait_network)$name,
   Degree = degree(WGP_trait_network),
   Betweenness = betweenness(WGP_trait_network,

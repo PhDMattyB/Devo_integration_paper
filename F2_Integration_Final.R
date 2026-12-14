@@ -471,6 +471,11 @@ parallel_sig = results_table %>%
   filter(Same_Sign == T,
          P_raw < 0.05)
 
+
+results_table %>%
+  filter(Same_Sign == T,
+         P_FDR < 0.05)
+
 write_csv(results_table,
           "F2_All_TraitPairs.csv")
 
